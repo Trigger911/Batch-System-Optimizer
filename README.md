@@ -1,3 +1,17 @@
+# Batch System Optimizer
+
+A free, portable Windows repair, maintenance and optimization project for all compatible hardware, not a single PC.
+
+## New toolkit (development preview)
+
+See [the toolkit documentation](toolkit/README.md) for the modular Windows PowerShell launcher, read-only system inventory, opt-in Windows integrity checks and repairs, and reversible current-user settings. The preview requires Windows testing before use as a production release.
+
+## Legacy optimizer (historical)
+
+The original README is preserved below. The old batch script applies broad system and security changes, has incomplete rollback, and may interfere with virtualization or networking. Its performance claims and bundled presets have not been comprehensively validated. Do not run it as a recommended default; use a test machine and backups if evaluating it.
+
+---
+
 # 🚀 System & GPU Optimizer
 **Created by Trigger911** | **Version: 03-15-2026**
 
