@@ -1,0 +1,22 @@
+name: Toolkit Windows smoke tests
+on:
+  pull_request:
+    paths:
+      - 'toolkit/**'
+      - '.github/workflows/toolkit-smoke.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'toolkit/**'
+      - '.github/workflows/toolkit-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse and exercise Windows PowerShell modules
+        shell: powershell
+        run: ./toolkit/Tests/Smoke.ps1
