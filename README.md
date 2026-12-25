@@ -4,7 +4,7 @@ A free, portable Windows repair, maintenance and optimization project for all co
 
 ## New toolkit (development preview)
 
-See [the toolkit documentation](toolkit/README.md) for the modular Windows PowerShell launcher, read-only system inventory, opt-in Windows integrity checks and repairs, and reversible current-user settings. The preview requires Windows testing before use as a production release.
+See [the toolkit documentation](toolkit/README.md) for the modular Windows PowerShell launcher, read-only system inventory, opt-in Windows integrity checks and repairs, reversible current-user settings, GPU/DWM per-app diagnostics, saved before/after comparisons and an optional, backed-up MPO restoration trial. The preview requires Windows testing before use as a production release.
 
 ## Legacy optimizer (historical)
 

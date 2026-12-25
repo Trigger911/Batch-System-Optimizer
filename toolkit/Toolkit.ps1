@@ -1,10 +1,11 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Report','List','Tweak','Repair','Backups','Restore')]
+    [ValidateSet('Menu','Report','List','Tweak','Repair','Backups','Restore','GraphicsReport','GraphicsCapture','GraphicsSessions','GraphicsCompare','MpoDefault','MpoRollback')]
     [string]$Mode = 'Menu',
     [string]$Id,
     [string]$Drive,
+    [ValidateLength(0,120)][string]$Label = 'App isolation baseline',
     [guid]$Session,
     [switch]$Execute
 )
@@ -18,6 +19,7 @@ if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSyste
 Import-Module (Join-Path $PSScriptRoot 'Modules\SystemHealth.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'Modules\Repairs.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'Modules\Tweaks.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'Modules\Graphics.psm1') -Force
 $os = Get-CimInstance Win32_OperatingSystem
 if ($os.ProductType -ne 1 -or [int]$os.BuildNumber -lt 10240) {
     throw 'This toolkit targets Windows 10/11 client editions, not Windows Server or older versions.'
@@ -32,6 +34,46 @@ function Show-Choices {
 function Show-Report {
     Get-ToolkitHealth | ConvertTo-Json -Depth 6
 }
+function Start-GraphicsMenu {
+    do {
+        Write-Host ''
+        Write-Host 'GPU / DWM TROUBLESHOOTING'
+        Write-Host '1. Measure GPU usage by app and engine (read-only)'
+        Write-Host '2. Save a before-test snapshot for app isolation'
+        Write-Host '3. List snapshots and MPO trial backups'
+        Write-Host '4. Compare with a saved snapshot (after closing one app or restarting for MPO)'
+        Write-Host '5. Preview / test restoring MPO default (admin for change)'
+        Write-Host '6. Preview / roll back an MPO trial (admin for change)'
+        Write-Host '0. Back'
+        try {
+            switch (Read-Host 'Choose') {
+                '1' { Show-ToolkitGraphicsReport (Get-ToolkitGraphicsReport) }
+                '2' { Save-ToolkitGraphicsSnapshot -Label (Read-Host 'Label your workload or suspected app (no personal data)') }
+                '3' { Get-ToolkitGraphicsSession | Format-Table -AutoSize -Wrap | Out-Host }
+                '4' {
+                    Get-ToolkitGraphicsSession | Format-Table -AutoSize -Wrap | Out-Host
+                    Compare-ToolkitGraphicsSnapshot -Session ([guid](Read-Host 'Before-test session ID'))
+                }
+                '5' {
+                    Set-ToolkitMpoDefault
+                    if ((Read-Host 'Type APPLY to capture a baseline and remove only a known disabled-MPO override') -ceq 'APPLY') {
+                        Set-ToolkitMpoDefault -Execute
+                    }
+                }
+                '6' {
+                    Get-ToolkitGraphicsSession | Where-Object Kind -eq 'MpoTrial' | Format-Table -AutoSize -Wrap | Out-Host
+                    $trial = [guid](Read-Host 'MPO trial session ID')
+                    Restore-ToolkitMpoOverride -Session $trial
+                    if ((Read-Host 'Type RESTORE to restore the original MPO override') -ceq 'RESTORE') {
+                        Restore-ToolkitMpoOverride -Session $trial -Execute
+                    }
+                }
+                '0' { return }
+                default { Write-Host 'Unknown selection.' }
+            }
+        } catch { Write-Warning $_.Exception.Message }
+    } while ($true)
+}
 function Start-Menu {
     do {
         Write-Host ''
@@ -42,6 +84,7 @@ function Start-Menu {
         Write-Host '4. Preview / apply a current-user setting'
         Write-Host '5. List rollback sessions'
         Write-Host '6. Preview / restore a session'
+        Write-Host '7. GPU / DWM diagnostics and app isolation'
         Write-Host '0. Exit'
         $choice = Read-Host 'Choose'
         try {
@@ -74,6 +117,7 @@ function Start-Menu {
                         Restore-ToolkitTweak -Session $rollbackId -Execute
                     }
                 }
+                '7' { Start-GraphicsMenu }
                 '0' { return }
                 default { Write-Host 'Unknown selection.' }
             }
@@ -92,6 +136,12 @@ try {
         'Tweak' { Invoke-ToolkitTweak -Id $Id -Execute:$Execute }
         'Repair' { Invoke-ToolkitRepair -Id $Id -Drive $Drive -Execute:$Execute }
         'Backups' { Get-ToolkitBackup }
+        'GraphicsReport' { if ($Execute) { throw '-Execute is not valid for GraphicsReport.' }; Show-ToolkitGraphicsReport (Get-ToolkitGraphicsReport) }
+        'GraphicsCapture' { if ($Execute) { throw '-Execute is not valid for GraphicsCapture.' }; Save-ToolkitGraphicsSnapshot -Label $Label }
+        'GraphicsSessions' { if ($Execute) { throw '-Execute is not valid for GraphicsSessions.' }; Get-ToolkitGraphicsSession }
+        'GraphicsCompare' { if ($Execute) { throw '-Execute is not valid for GraphicsCompare.' }; Compare-ToolkitGraphicsSnapshot -Session $Session }
+        'MpoDefault' { Set-ToolkitMpoDefault -Execute:$Execute }
+        'MpoRollback' { Restore-ToolkitMpoOverride -Session $Session -Execute:$Execute }
         'Restore' {
             if ($Session -eq [guid]::Empty) { throw 'Specify a valid -Session GUID.' }
             Restore-ToolkitTweak -Session $Session -Execute:$Execute
